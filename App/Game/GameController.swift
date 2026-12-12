@@ -3,7 +3,7 @@ import QuartzCore
 import SwiftUI
 import UIKit
 
-/// Runs one night: ticks the game, turns its events into sound, speech and haptics, and reads touch input.
+/// Runs one stay at the manor: ticks the game, turns its events into sound, speech and haptics, and reads touch input.
 final class GameController: NSObject, ObservableObject {
     enum Phase: Equatable {
         case intro, playing, paused, ended(Outcome)
@@ -119,7 +119,10 @@ final class GameController: NSObject, ObservableObject {
             later(at) { [weak self] in self?.audio.effect("gate_slam") }
             at += 2
         }
-        later(at) { [weak self] in self?.playVoice(.hostWelcome, from: nil) }
+        later(at) { [weak self] in
+            guard let self else { return }
+            self.playVoice(.hostWelcome, from: self.game.host.cell)
+        }
         at += audio.duration(of: .hostWelcome) + 0.6
         later(at) { [weak self] in self?.finishIntro(announce: true) }
     }
@@ -137,6 +140,8 @@ final class GameController: NSObject, ObservableObject {
         if announce {
             announcer.speak(
                 "You're in the foyer. The front door is locked behind you. Find the key and get out. "
+                    + "Your friend is somewhere in this house. If you can, find them and bring them with you. "
+                    + "You have \(game.days) days. "
                     + "Swipe up to walk, and tap to stop. Swipe left or right to turn. "
                     + "Two-finger tap any time to hear what's around you.",
                 priority: .high)
@@ -159,7 +164,8 @@ final class GameController: NSObject, ObservableObject {
 
         handle(game.update(dt: dt))
         audio.setListener(at: game.player.cell, facing: game.player.facing)
-        audio.setHunterOcclusion(hunterOcclusion())
+        audio.setHunterOcclusion(occlusion(to: game.hunter.cell))
+        audio.setHostOcclusion(occlusion(to: game.host.cell))
         updateHeartbeat(now: now)
         updateTension(dt: dt)
         if now >= nextHouseSound {
@@ -178,17 +184,29 @@ final class GameController: NSObject, ObservableObject {
     private func redrawIfChanged() {
         let p = game.player, h = game.hunter
         let seen = game.hunterHasLineOfSight && p.hidingIn == nil
-        let state = "\(p.cell)\(p.facing)\(p.hidingIn?.id ?? "")\(p.items.count)\(game.searched.count)\(seen ? "\(h.cell)" : "-")"
+        let hostSeen = game.hostHasLineOfSight && p.hidingIn == nil
+        let state = "\(p.cell)\(p.facing)\(p.hidingIn?.id ?? "")\(p.items.count)\(game.searched.count)"
+            + "\(seen ? "\(h.cell)" : "-")\(hostSeen ? "\(game.host.cell)" : "-")\(game.day)\(game.isAsleep)\(game.friendFreed)"
         guard state != lastDrawn else { return }
         lastDrawn = state
         view?.setNeedsDisplay()
     }
 
-    /// Dread: rises smoothly as he gets closer.
+    /// How close the nearer of the two is, in steps through the house.
+    private var dangerDistance: Int {
+        let hunter = game.plan.walkingDistance(from: game.player.cell, to: game.hunter.cell) ?? 99
+        // She's slow and can't open hiding spots, so she counts as a little further away.
+        let host = (game.plan.walkingDistance(from: game.player.cell, to: game.host.cell) ?? 99) + 2
+        return min(hunter, host)
+    }
+
+    private var beingChased: Bool { game.hunter.mode == .chase || game.host.mode == .watching }
+
+    /// Dread: rises smoothly as they get closer.
     private func updateTension(dt: Double) {
-        let d = game.plan.walkingDistance(from: game.player.cell, to: game.hunter.cell) ?? 99
+        let d = game.isAsleep ? 99 : dangerDistance
         let target: Float
-        if game.hunter.mode == .chase { target = 1 }
+        if beingChased && !game.isAsleep { target = 1 }
         else if d <= 3 { target = 0.95 }
         else if d <= 6 { target = 0.7 }
         else if d <= 10 { target = 0.4 }
@@ -210,18 +228,20 @@ final class GameController: NSObject, ObservableObject {
         audio.houseSound(name, at: cell)
     }
 
-    private func hunterOcclusion() -> Int {
-        if game.plan.hasLineOfSight(from: game.player.cell, to: game.hunter.cell) { return 0 }
-        let d = game.plan.walkingDistance(from: game.player.cell, to: game.hunter.cell) ?? 99
+    private func occlusion(to cell: Cell) -> Int {
+        if game.plan.hasLineOfSight(from: game.player.cell, to: cell) { return 0 }
+        let d = game.plan.walkingDistance(from: game.player.cell, to: cell) ?? 99
+        // A floor between you muffles more.
+        if game.plan.floor(of: cell) != game.playerFloor { return 2 }
         return d <= 8 ? 1 : 2
     }
 
     private func updateHeartbeat(now: CFTimeInterval) {
-        guard now >= nextHeartbeat else { return }
-        let d = game.plan.walkingDistance(from: game.player.cell, to: game.hunter.cell) ?? 99
+        guard now >= nextHeartbeat, !game.isAsleep else { return }
+        let d = dangerDistance
         let interval: Double
         let strength: Float
-        if game.hunter.mode == .chase {
+        if beingChased {
             interval = 0.42; strength = 1
         } else if d <= 4 {
             interval = 0.5; strength = 0.9
@@ -244,10 +264,10 @@ final class GameController: NSObject, ObservableObject {
         for event in events {
             switch event {
             case let .footstep(actor, cell, surface, running):
-                if actor == .player {
-                    audio.playerStep(surface, running: running)
-                } else {
-                    audio.hunterStep(surface, at: cell, running: running)
+                switch actor {
+                case .player: audio.playerStep(surface, running: running)
+                case .hunter: audio.hunterStep(surface, at: cell, running: running)
+                case .host: audio.hostStep(surface, at: cell)
                 }
             case .creak:
                 audio.creak()
@@ -259,7 +279,7 @@ final class GameController: NSObject, ObservableObject {
             case .searchStarted:
                 audio.effect("search")
             case let .searched(_, item):
-                if item == .frontDoorKey {
+                if item == .frontDoorKey || item == .atticKey {
                     audio.effect("key_found")
                     haptics.found()
                 } else if case .tape? = item {
@@ -273,8 +293,35 @@ final class GameController: NSObject, ObservableObject {
                 audio.setHiding(false)
             case .frontDoorLocked:
                 audio.effect("door_locked")
-            case .unlockStarted:
+            case .unlockStarted, .atticUnlockStarted:
                 audio.effect("unlock")
+            case .atticLocked:
+                audio.effect("door_locked")
+            case .friendFreed:
+                audio.effect("door_open")
+                haptics.found()
+            case .climbStarted:
+                audio.playerStep(.creakyWood, running: false)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                    self?.audio.playerStep(.creakyWood, running: false)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+                    self?.audio.creak()
+                }
+            case let .lostDay(_, _, by):
+                touchInput = MoveInput()
+                audio.setHiding(false)
+                audio.effect("caught")
+                haptics.caught()
+                music.stop(fade: 0.3)
+                if by == .host {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                        self?.playVoice(.hostCaught, from: nil)
+                    }
+                }
+            case .dayStarted:
+                audio.setListener(at: game.player.cell, facing: game.player.facing)
+                music.play(.explore, fade: 4)
             case .unlockInterrupted:
                 audio.stopEffects()
             case .escaped:
@@ -282,10 +329,19 @@ final class GameController: NSObject, ObservableObject {
                 audio.effect("door_open")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in self?.audio.effect("escaped") }
                 music.stop(fade: 0.5)
+                let outcome = game.outcome ?? .escaped
+                if outcome == .rescued {
+                    // Your friend speaks first; then, from inside the house, the Host realises.
+                    let wait = audio.duration(of: .friendRescued) + 2.5
+                    DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                        guard let self, !self.stopped else { return }
+                        self.playVoice(.hostRescued, from: nil)
+                    }
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                     if self?.stopped == false { self?.music.play(.escaped, fade: 1) }
                 }
-                end(.escaped)
+                end(outcome)
             case .caught:
                 audio.setHiding(false)
                 audio.effect("caught")
@@ -300,6 +356,17 @@ final class GameController: NSObject, ObservableObject {
                 end(.caught)
             case let .voice(line, from):
                 playVoice(line, from: from)
+            case let .hostStateChanged(mode):
+                if mode == .watching {
+                    haptics.spotted()
+                    audio.effect("spotted")
+                    music.play(.chase, fade: 0.4)
+                } else if music.current == .chase {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                        guard let self, self.phase == .playing, !self.beingChased else { return }
+                        self.music.play(.explore, fade: 4)
+                    }
+                }
             case let .hunterStateChanged(mode):
                 if mode == .chase {
                     haptics.spotted()
@@ -308,13 +375,14 @@ final class GameController: NSObject, ObservableObject {
                 } else if music.current == .chase {
                     // Back to sneaking music once he's lost you.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-                        guard let self, self.phase == .playing, self.game.hunter.mode != .chase else { return }
+                        guard let self, self.phase == .playing, !self.beingChased else { return }
                         self.music.play(.explore, fade: 4)
                     }
                 }
             case let .hunterOpened(spot, _):
                 audio.hidingSpotOpened(at: spot.cell)
-            case .turned, .enteredRoom, .enteredDoorway, .arrivedAt, .alreadySearched, .cantHideNow, .hunterAtHidingSpot:
+            case .turned, .enteredRoom, .enteredDoorway, .arrivedAt, .alreadySearched, .cantHideNow, .hunterAtHidingSpot,
+                 .changedFloor, .atticOpen:
                 break
             }
             autoStop(for: event)
@@ -328,7 +396,7 @@ final class GameController: NSObject, ObservableObject {
         let priority: SpeechPriority
         switch event {
         case .bump, .facingDoor, .enteredDoorway: priority = .low
-        case .turned, .searched, .caught, .escaped, .cantHideNow: priority = .high
+        case .turned, .searched, .caught, .escaped, .cantHideNow, .lostDay, .dayStarted, .friendFreed: priority = .high
         default: priority = .normal
         }
         announcer.speak(text, priority: priority)
@@ -495,7 +563,8 @@ final class GameController: NSObject, ObservableObject {
     private func autoStop(for event: GameEvent) {
         guard isWalking else { return }
         switch event {
-        case .bump, .hid, .searchStarted, .unlockStarted, .caught, .escaped:
+        case .bump, .hid, .searchStarted, .unlockStarted, .caught, .escaped, .climbStarted, .atticUnlockStarted, .lostDay,
+             .changedFloor:
             touchInput = MoveInput()
         case .arrivedAt, .enteredDoorway:
             if !touchInput.run { touchInput = MoveInput() }

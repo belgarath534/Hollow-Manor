@@ -101,12 +101,15 @@ no credits) and shipped as audio files. The phone just plays them, so nothing he
 
 ## Milestones
 
-1. **First playable (this version):** ground floor, the Hunter, the Host's voice from upstairs, hiding, searching,
+1. **First playable (done in 0.1):** ground floor, the Hunter, the Host's voice from upstairs, hiding, searching,
    the front door key, escape or get caught.
-2. **Upstairs and the Host in person:** a second floor and stairs, the Host walking around with her own footsteps,
-   and the two of them coordinating.
-3. **Days:** getting caught costs a day instead of ending the game. Five days to escape.
+2. **Upstairs and the Host in person (done in 0.2):** a second floor and stairs, the Host walking around with her
+   own footsteps, and the two of them coordinating. She calls him when she sees or hears you, and she won't enter
+   the nursery.
+3. **Days (done in 0.2):** getting caught costs a day instead of ending the game. Five days to escape (three on Hard).
+   Keys you found are hidden again and your friend is locked back in.
 4. **More ways out and more items:** the car in the garage, the gate code, the cellar tunnel. Throwable items
    to make noise somewhere else. Traps.
-5. **Your friend's story:** all the tapes, and an ending where you find out what happened.
+5. **Your friend's story (started in 0.2):** three tapes, the attic, and the ending where you get out together.
+   Still to come: more tapes and what happened to the family.
 6. **Grounds outside:** gravel paths, the garden, the shed, rain.

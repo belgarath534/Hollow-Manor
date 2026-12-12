@@ -17,6 +17,8 @@ final class ManorAudio {
     private let hunterVoice = AVAudioPlayerNode()
     private let hostVoice = AVAudioPlayerNode()
     private let clock = AVAudioPlayerNode()
+    private let hostSteps = AVAudioPlayerNode()
+    private let musicBox = AVAudioPlayerNode()
     private let whisperNode = AVAudioPlayerNode()
     private let houseNode = AVAudioPlayerNode()
     private let spotNode = AVAudioPlayerNode()
@@ -42,7 +44,8 @@ final class ManorAudio {
     private let hostPosition = AVAudio3DPoint(x: 12, y: 5, z: 6.5)
 
     private var spatial: [AVAudioPlayerNode] {
-        [playerSteps, creaks, hunterSteps, hunterVoice, hostVoice, clock, whisperNode, houseNode, spotNode]
+        [playerSteps, creaks, hunterSteps, hunterVoice, hostVoice, hostSteps, clock, musicBox, whisperNode, houseNode,
+         spotNode]
     }
     private var flat: [AVAudioPlayerNode] { [narration, effects, heart, thunderNode, droneNode, breathNode] }
 
@@ -66,7 +69,6 @@ final class ManorAudio {
         }
         playerSteps.reverbBlend = 0.15
         hostVoice.reverbBlend = 0.5
-        hostVoice.occlusion = -8
         hostVoice.position = hostPosition
         // Whispers are right at your ear: no room echo.
         whisperNode.reverbBlend = 0
@@ -134,6 +136,13 @@ final class ManorAudio {
             clock.volume = 0.6
             schedule(tick, on: clock, options: .loops)
         }
+        // A music box plays in the nursery upstairs: the one room the Host won't go into.
+        if let tune = buffer("music_box", "wav") {
+            musicBox.position = point(Mansion.house.feature(id: "musicBox")?.cell ?? Cell(14, 15), height: 0.8)
+            musicBox.volume = 0.5
+            musicBox.occlusion = -6
+            schedule(tune, on: musicBox, options: .loops)
+        }
     }
 
     func pause() {
@@ -188,7 +197,7 @@ final class ManorAudio {
         listenerFacing = facing
         // Your own steps come from just below and slightly in front of you.
         let p = point(cell)
-        playerSteps.position = AVAudio3DPoint(x: p.x + Float(facing.dx) * 0.3, y: -1.2, z: p.z + Float(facing.dy) * 0.3)
+        playerSteps.position = AVAudio3DPoint(x: p.x + Float(facing.dx) * 0.3, y: p.y - 1.2, z: p.z + Float(facing.dy) * 0.3)
         creaks.position = playerSteps.position
     }
 
@@ -197,6 +206,13 @@ final class ManorAudio {
         let db: Float = level == 0 ? 0 : (level == 1 ? -10 : -18)
         hunterSteps.occlusion = db
         hunterVoice.occlusion = db
+    }
+
+    /// Muffles the Host the same way.
+    func setHostOcclusion(_ level: Int) {
+        let db: Float = level == 0 ? 0 : (level == 1 ? -10 : -18)
+        hostSteps.occlusion = db
+        hostVoice.occlusion = db
     }
 
     func setHiding(_ hiding: Bool) {
@@ -230,6 +246,15 @@ final class ManorAudio {
         hunterVoice.position = point(cell, height: 0.6)
         hunterSteps.volume = min(1, loudness(surface) + 0.15) * (running ? 1 : 0.85)
         schedule(b, on: hunterSteps)
+    }
+
+    /// The Host's lighter, slower steps upstairs.
+    func hostStep(_ surface: Surface, at cell: Cell) {
+        guard let b = buffer("step_\(surface.rawValue)_\(Int.random(in: 1...3))", "wav") else { return }
+        hostSteps.position = point(cell)
+        hostVoice.position = point(cell, height: 0.5)
+        hostSteps.volume = loudness(surface) * 0.7
+        schedule(b, on: hostSteps)
     }
 
     func creak() {
@@ -314,11 +339,13 @@ final class ManorAudio {
             // Right of the facing direction is (-dy, dx) in map terms.
             whisperNode.position = AVAudio3DPoint(
                 x: listener.x + side * Float(-f.dy) - 0.15 * Float(f.dx),
-                y: 0.1,
+                y: listener.y + 0.1,
                 z: listener.z + side * Float(f.dx) - 0.15 * Float(f.dy))
             whisperNode.volume = 0.8
             node = whisperNode
-        case .host: node = hostVoice
+        case .host:
+            hostVoice.position = cell.map { point($0, height: 0.5) } ?? hostPosition
+            node = hostVoice
         case .friend: node = narration
         }
         schedule(b, on: node)
@@ -337,8 +364,13 @@ final class ManorAudio {
 
     // MARK: Helpers
 
+    /// Where a map cell is in the room. The upstairs is drawn below the ground floor on the map, so it's moved up
+    /// one storey here: the landing is right above the hallway.
     private func point(_ cell: Cell, height: Float = 0) -> AVAudio3DPoint {
-        AVAudio3DPoint(x: Float(cell.x), y: height, z: Float(cell.y))
+        if cell.y >= Mansion.upstairsRow {
+            return AVAudio3DPoint(x: Float(cell.x), y: height + 3.5, z: Float(cell.y - Mansion.upstairsRow))
+        }
+        return AVAudio3DPoint(x: Float(cell.x), y: height, z: Float(cell.y))
     }
 
     /// Loads a sound from the app bundle once, converted to the format its player expects.

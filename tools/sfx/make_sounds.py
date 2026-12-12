@@ -325,6 +325,37 @@ def breathing(fast=False):
     return biquad(x, "high", 300)
 
 
+def music_box():
+    """A slow, tinkling lullaby from a wind-up music box: a seamless 9.6-second loop."""
+    beat = 0.4
+    # A minor lullaby, one note per beat (0 is a rest).
+    notes = [76, 0, 72, 69, 71, 0, 72, 74, 76, 0, 72, 69, 67, 0, 69, 0,
+             72, 0, 71, 69, 68, 0, 69, 71, 72, 0, 71, 68, 69, 0, 0, 0]
+    total = len(notes) * beat
+    out = np.zeros(int(total * SR) + 1)
+    for i, note in enumerate(notes):
+        if not note:
+            continue
+        f = 440 * 2 ** ((note - 69) / 12)
+        length = 1.6
+        n = int(length * SR)
+        x = t(length)
+        # A plucked metal tine: bright partials that fade fast, then a soft ring.
+        tine = (np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * f * 2.76 * x) * np.exp(-x * 9)
+                + 0.12 * np.sin(2 * np.pi * f * 5.4 * x) * np.exp(-x * 18))
+        tine *= np.exp(-x * 3.2) * np.minimum(1, x * 400)
+        start = int(i * beat * SR)
+        end = start + n
+        if end <= len(out):
+            out[start:end] += tine
+        else:
+            # Wrap the tail round to the start, so the loop is seamless.
+            cut = len(out) - start
+            out[start:] += tine[:cut]
+            out[: n - cut] += tine[cut:]
+    return biquad(out, "high", 400)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for surface in ["wood", "creakyWood", "carpet", "tile", "stone", "marble"]:
@@ -354,6 +385,7 @@ def main():
     save("drone", drone(), peak=0.8)
     save("breath_slow", breathing(), peak=0.6)
     save("breath_fast", breathing(fast=True), peak=0.7)
+    save("music_box", music_box(), peak=0.5)
     print("Sounds written to", OUT)
 
 

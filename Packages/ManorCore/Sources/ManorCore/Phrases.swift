@@ -47,6 +47,12 @@ public enum Phrases {
         if game.hunterRoom == room && game.hunterHasLineOfSight {
             sentences.append("The Hunter is here, \(whereIs(game.hunter.cell, from: p.cell, facing: p.facing))!")
         }
+        if game.hostRoom == room && game.hostHasLineOfSight {
+            sentences.append("The Host is here, \(whereIs(game.host.cell, from: p.cell, facing: p.facing))!")
+        }
+        if game.friendFreed {
+            sentences.append("Your friend is right behind you.")
+        }
         if let here = plan.feature(at: p.cell) {
             sentences.append("You're at the \(here.name). \(hint(for: here, game: game))")
         }
@@ -70,13 +76,46 @@ public enum Phrases {
             return game.player.items.contains(.frontDoorKey) ? "Double tap to unlock it." : "It's locked."
         case .landmark:
             return ""
+        case let .stairs(to):
+            return game.plan.floor(of: to) == 1 ? "Double tap to go upstairs." : "Double tap to go downstairs."
+        case .atticDoor:
+            if game.friendFreed { return "It's open." }
+            return game.player.items.contains(.atticKey) ? "Double tap to unlock it." : "It's locked."
         }
     }
 
-    /// "Listen": roughly where the Hunter is, as far as you can tell by ear.
+    public static func floorName(_ floor: Int) -> String { floor == 1 ? "upstairs" : "downstairs" }
+
+    /// "Listen": roughly where the Hunter and the Host are, as far as you can tell by ear.
     public static func listen(_ game: Game) -> String {
         let p = game.player, h = game.hunter
-        guard let distance = game.plan.walkingDistance(from: p.cell, to: h.cell) else { return "You can't hear him." }
+        var parts: [String] = []
+        if let distance = game.plan.walkingDistance(from: p.cell, to: h.cell) {
+            parts.append(describeDistance(of: "The Hunter", at: h.cell, room: game.hunterRoom,
+                                          distance: distance, game: game))
+            switch h.mode {
+            case .patrol: parts.append("He's wandering.")
+            case .investigate: parts.append("He's coming to check a noise.")
+            case .chase: parts.append("He's after you!")
+            case .search: parts.append("He's looking around.")
+            }
+        }
+        let host = game.host
+        if let distance = game.plan.walkingDistance(from: p.cell, to: host.cell) {
+            parts.append(describeDistance(of: "The Host", at: host.cell, room: game.hostRoom,
+                                          distance: distance, game: game))
+            switch host.mode {
+            case .patrol: parts.append("She's drifting about.")
+            case .investigate: parts.append("She's coming to see what that was.")
+            case .watching: parts.append("She can see you!")
+            }
+        }
+        return parts.isEmpty ? "You can't hear anyone." : parts.joined(separator: " ")
+    }
+
+    private static func describeDistance(of name: String, at cell: Cell, room: Room?, distance: Int,
+                                         game: Game) -> String {
+        let p = game.player
         let how: String
         switch distance {
         case 0...3: how = "very close"
@@ -84,18 +123,15 @@ public enum Phrases {
         case 9...16: how = "not far"
         default: how = "far away"
         }
-        let place = game.hunterRoom.map { " in \($0.spokenName)" } ?? " in a doorway"
-        let sameRoom = game.hunterRoom != nil && game.hunterRoom == game.playerRoom
-        var text = "The Hunter is \(how)\(place)"
-        text += sameRoom ? ", with you, \(direction(of: h.cell, from: p.cell, facing: p.facing))." :
-            ", \(direction(of: h.cell, from: p.cell, facing: p.facing))."
-        switch h.mode {
-        case .patrol: text += " He's wandering."
-        case .investigate: text += " He's coming to check a noise."
-        case .chase: text += " He's after you!"
-        case .search: text += " He's looking around."
+        let theirFloor = game.plan.floor(of: cell)
+        if theirFloor != game.playerFloor {
+            let place = room.map { " in \($0.spokenName)" } ?? ""
+            return "\(name) is \(floorName(theirFloor))\(place), \(how)."
         }
-        return text
+        let place = room.map { " in \($0.spokenName)" } ?? " in a doorway"
+        let sameRoom = room != nil && room == game.playerRoom
+        return "\(name) is \(how)\(place)" + (sameRoom ? ", with you, " : ", ")
+            + "\(direction(of: cell, from: p.cell, facing: p.facing))."
     }
 
     /// The short spoken line for an event, or nil if the event is only a sound.
@@ -116,6 +152,7 @@ public enum Phrases {
             guard let item else { return "Nothing here." }
             switch item {
             case .frontDoorKey: return "You found the front door key! Get to the front door in the foyer."
+            case .atticKey: return "You found a small brass key. The attic key! The attic door is on the landing."
             case .tape: return "You found a cassette tape. It's playing."
             }
         case let .alreadySearched(feature):
@@ -133,16 +170,37 @@ public enum Phrases {
         case .unlockInterrupted:
             return "You stopped unlocking."
         case .escaped:
-            return "The door swings open. You're out!"
+            return game.friendFreed ? "The door swings open. You're both out!" : "The door swings open. You're out!"
         case .caught:
-            return "He caught you."
+            return "You're caught."
+        case let .climbStarted(feature):
+            if case let .stairs(to) = feature.kind, game.plan.floor(of: to) == 1 { return "Climbing the stairs…" }
+            return "Going down the stairs…"
+        case let .changedFloor(floor):
+            return floor == 1 ? "Upstairs." : "Downstairs."
+        case let .atticLocked(firstTime):
+            return firstTime ? "The attic door is locked. Someone's on the other side." : "The attic door is locked. You need the attic key."
+        case .atticUnlockStarted:
+            return "Unlocking the attic… hold still."
+        case .atticOpen:
+            return "The attic is open."
+        case .friendFreed:
+            return "The attic door opens. Your friend is free! Now get to the front door, together."
+        case let .lostDay(day, total, by):
+            let who = by == .host ? "The Host has you" : "The Hunter has you"
+            let left = total - day + 1
+            return "\(who). Everything goes dark. \(left == 1 ? "This is your last day." : "\(left) days left.")"
+        case let .dayStarted(day, total, keysTaken):
+            var text = "Day \(day) of \(total). You wake up in the guest bedroom, upstairs."
+            if keysTaken { text += " Your pockets are empty. They've hidden the keys again." }
+            return text
         case let .turned(facing):
             return capitalized(facing.name)
         case .bump:
             return "Wall"
         case .hunterAtHidingSpot, .hunterOpened:
             return nil
-        case .footstep, .creak, .voice, .hunterStateChanged:
+        case .footstep, .creak, .voice, .hunterStateChanged, .hostStateChanged:
             return nil
         }
     }

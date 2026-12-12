@@ -41,6 +41,10 @@ public enum FeatureKind: Equatable, Sendable {
     case frontDoor
     /// Makes a steady sound (like a clock) so players can find their way by ear.
     case landmark
+    /// One end of a staircase. Using it takes you to the other end, on the other floor.
+    case stairs(to: Cell)
+    /// The locked door to the attic, where your friend is kept. Needs the attic key.
+    case atticDoor
 }
 
 /// Something in a room the player can use or hear.
@@ -70,14 +74,24 @@ public struct FloorPlan: Sendable {
     public let height: Int
     public let rooms: [Room]
     public let features: [Feature]
+    /// The first map row of the upstairs, or nil for a one-floor plan.
+    public let upstairsRow: Int?
+    /// Staircases: each end leads to the other.
+    public let links: [Cell: Cell]
     private let tiles: [Tile]
 
-    public init(map: [String], rooms: [Room], features: [Feature]) {
+    public init(map: [String], rooms: [Room], features: [Feature], upstairsRow: Int? = nil) {
         let rows = map.map(Array.init)
         height = rows.count
         width = rows.map(\.count).max() ?? 0
         self.rooms = rooms
         self.features = features
+        self.upstairsRow = upstairsRow
+        var links: [Cell: Cell] = [:]
+        for f in features {
+            if case let .stairs(to) = f.kind { links[f.cell] = to }
+        }
+        self.links = links
         var tiles: [Tile] = []
         tiles.reserveCapacity(width * height)
         for row in rows {
@@ -104,6 +118,24 @@ public struct FloorPlan: Sendable {
     }
 
     public func isWalkable(_ cell: Cell) -> Bool { tile(at: cell) != .wall }
+
+    /// 0 for the ground floor, 1 for upstairs.
+    public func floor(of cell: Cell) -> Int {
+        guard let row = upstairsRow else { return 0 }
+        return cell.y >= row ? 1 : 0
+    }
+
+    /// The cell's position on its own floor (upstairs cells moved up to line up with the ground floor below them).
+    public func localY(of cell: Cell) -> Int {
+        floor(of: cell) == 1 ? cell.y - (upstairsRow ?? 0) : cell.y
+    }
+
+    /// The squares you can step to from here, including the other end of a staircase.
+    public func walkableNeighbors(of cell: Cell) -> [Cell] {
+        var result = cell.neighbors.filter(isWalkable)
+        if let other = links[cell] { result.append(other) }
+        return result
+    }
 
     public func isDoor(_ cell: Cell) -> Bool { tile(at: cell) == .door }
 
@@ -162,7 +194,7 @@ public struct FloorPlan: Sendable {
     }
 
     /// Shortest walking route from one cell to another (not including the start), or nil if there is none.
-    public func path(from start: Cell, to goal: Cell) -> [Cell]? {
+    public func path(from start: Cell, to goal: Cell, avoiding blocked: ((Cell) -> Bool)? = nil) -> [Cell]? {
         guard isWalkable(start), isWalkable(goal) else { return nil }
         if start == goal { return [] }
         var previous: [Cell: Cell] = [start: start]
@@ -172,7 +204,8 @@ public struct FloorPlan: Sendable {
             let current = queue[head]
             head += 1
             if current == goal { break }
-            for n in current.neighbors where isWalkable(n) && previous[n] == nil {
+            for n in walkableNeighbors(of: current) where previous[n] == nil {
+                if let blocked, blocked(n) { continue }
                 previous[n] = current
                 queue.append(n)
             }

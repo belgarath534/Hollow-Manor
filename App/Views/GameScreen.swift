@@ -108,15 +108,32 @@ private struct EndView: View {
     let onPlayAgain: () -> Void
     let onQuit: () -> Void
 
+    private var title: String {
+        switch outcome {
+        case .rescued: return "You both got out"
+        case .escaped: return "You escaped"
+        case .caught: return "Caught"
+        }
+    }
+
+    private var message: String {
+        switch outcome {
+        case .rescued:
+            return "You and your friend walked out of Hollow Manor together, into the rain. Behind you, the Host is still calling."
+        case .escaped:
+            return "You made it out of Hollow Manor. But your friend is still locked in the attic. Next time, find the attic key upstairs."
+        case .caught:
+            return "You ran out of days. The Host is setting another place at the table."
+        }
+    }
+
     var body: some View {
         VStack(spacing: 18) {
-            Text(outcome == .escaped ? "You escaped" : "Caught")
+            Text(title)
                 .font(.system(.largeTitle, design: .serif).bold())
-                .foregroundStyle(outcome == .escaped ? Color.white : Color.red)
+                .foregroundStyle(outcome == .caught ? Color.red : Color.white)
                 .accessibilityAddTraits(.isHeader)
-            Text(outcome == .escaped
-                 ? "You made it out of Hollow Manor. But your friend is still in there."
-                 : "The Hunter found you. The Host is setting another place at the table.")
+            Text(message)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Play Again", action: onPlayAgain)

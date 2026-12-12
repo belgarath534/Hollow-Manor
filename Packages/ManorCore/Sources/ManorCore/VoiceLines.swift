@@ -37,6 +37,24 @@ public enum VoiceLine: String, CaseIterable, Sendable {
     case hostWhisper1 = "host_whisper_1"
     case hostWhisper2 = "host_whisper_2"
     case hostWhisper3 = "host_whisper_3"
+    // Upstairs, the Host in person, the days and the friend.
+    case hostSpotted1 = "host_spotted_1"
+    case hostSpotted2 = "host_spotted_2"
+    case hostPatrol1 = "host_patrol_1"
+    case hostPatrol2 = "host_patrol_2"
+    case hostHeardUp = "host_heard_up"
+    case hostNursery = "host_nursery"
+    case hostGrab = "host_grab"
+    case hostMorning = "host_morning"
+    case hostAttic = "host_attic"
+    case hostRescued = "host_rescued"
+    case hunterComing = "hunter_coming"
+    case friendTape2 = "friend_tape_2"
+    case friendTape3 = "friend_tape_3"
+    case friendDoor = "friend_door"
+    case friendFreed = "friend_freed"
+    case friendQuiet = "friend_quiet"
+    case friendRescued = "friend_rescued"
 
     public var speaker: Speaker {
         if rawValue.hasPrefix("hunter") { return .hunter }
@@ -49,6 +67,30 @@ public enum VoiceLine: String, CaseIterable, Sendable {
 
     public var text: String {
         switch self {
+        case .hostSpotted1: return "Darling! Our guest is upstairs!"
+        case .hostSpotted2: return "There you are, sweetheart. Darling, come quickly!"
+        case .hostPatrol1: return "Sweetheart? Are you up here? I made up the bed for you."
+        case .hostPatrol2: return "Such a big house. So many empty chairs."
+        case .hostHeardUp: return "Did you hear that, darling? Something's up here with me."
+        case .hostNursery: return "Not in there. Please, sweetheart, come out of that room."
+        case .hostGrab: return "Got you, sweetheart. Let's get you back to bed."
+        case .hostMorning: return "Good morning, sweetheart. Did you sleep well? Let's try again, shall we?"
+        case .hostAttic: return "Darling! The attic! Somebody's opened the attic!"
+        case .hostRescued: return "No. No, no, no. Darling, they've taken our guest."
+        case .hunterComing: return "Coming, darling."
+        case .friendTape2:
+            return "Tape two. They moved me upstairs, into the attic. I can hear the rain on the roof. "
+                + "She keeps the attic key up here somewhere, in a drawer or a box. "
+                + "And she never goes in the nursery. She can't bear it. If she sees you, hide in there."
+        case .friendTape3:
+            return "Tape three. I know what they are now. They had a family once. Now they fill the empty chairs with guests. "
+                + "Every letter is written by the last guest, to bring the next one. I'm so sorry. I wrote yours."
+        case .friendDoor:
+            return "Hello? Is someone there? It's you. You actually came. "
+                + "The attic key, she keeps it up here somewhere. Find it. Please hurry."
+        case .friendFreed: return "You found me. Stay close to me. The front door is the only way out. Go, quietly."
+        case .friendQuiet: return "Shh. He's close."
+        case .friendRescued: return "We're out. We're really out. Don't look back. Just keep walking."
         case .hunterCheck1: return "Are you in here, guest?"
         case .hunterCheck2: return "Knock knock."
         case .hunterEmpty1: return "Not in here."
@@ -99,4 +141,16 @@ public enum VoiceLine: String, CaseIterable, Sendable {
     static let hunterEmpty: [VoiceLine] = [.hunterEmpty1, .hunterEmpty2]
     static let hunterNear: [VoiceLine] = [.hunterNear1, .hunterNear2]
     static let hostWhispers: [VoiceLine] = [.hostWhisper1, .hostWhisper2, .hostWhisper3]
+    static let hostSpotted: [VoiceLine] = [.hostSpotted1, .hostSpotted2]
+    static let hostPatrol: [VoiceLine] = [.hostPatrol1, .hostPatrol2]
+
+    /// The friend's tape lines, by tape number.
+    public static func tape(_ n: Int) -> VoiceLine? {
+        switch n {
+        case 1: return .friendTape1
+        case 2: return .friendTape2
+        case 3: return .friendTape3
+        default: return nil
+        }
+    }
 }

@@ -106,6 +106,8 @@ final class GameTouchView: UIView {
             case .hidingSpot: color = .systemPurple
             case .frontDoor: color = .systemGreen
             case .landmark: color = .systemTeal
+            case .stairs: color = UIColor(red: 0.55, green: 0.4, blue: 0.25, alpha: 1)
+            case .atticDoor: color = game.friendFreed ? .systemGreen : .systemYellow
             }
             ctx.setFillColor(color.cgColor)
             ctx.fill(r)
@@ -118,6 +120,14 @@ final class GameTouchView: UIView {
             ctx.setFillColor(UIColor.systemRed.cgColor)
             ctx.fillEllipse(in: r)
             drawText("Hunter", in: r.offsetBy(dx: 0, dy: -size * 0.7), size: 12, color: .systemRed)
+        }
+
+        // The Host, only if you could see her.
+        if game.hostHasLineOfSight && player.hidingIn == nil {
+            let r = rect(game.host.cell).insetBy(dx: size * 0.12, dy: size * 0.12)
+            ctx.setFillColor(UIColor.systemPink.cgColor)
+            ctx.fillEllipse(in: r)
+            drawText("Host", in: r.offsetBy(dx: 0, dy: -size * 0.7), size: 12, color: .systemPink)
         }
 
         // You: a triangle pointing the way you face.
@@ -138,8 +148,17 @@ final class GameTouchView: UIView {
         var title = room.name
         if player.hidingIn != nil { title += " — hiding" }
         drawText(title, in: CGRect(x: 0, y: 20, width: bounds.width, height: 34), size: 24, color: .white)
-        if player.items.contains(.frontDoorKey) {
-            drawText("🔑 Front door key", in: CGRect(x: 0, y: 48, width: bounds.width, height: 20), size: 14, color: .systemYellow)
+        var carrying: [String] = ["Day \(game.day) of \(game.days)"]
+        if player.items.contains(.frontDoorKey) { carrying.append("🔑 Front door key") }
+        if player.items.contains(.atticKey) { carrying.append("🗝 Attic key") }
+        if game.friendFreed { carrying.append("Your friend is with you") }
+        drawText(carrying.joined(separator: "   "), in: CGRect(x: 0, y: 48, width: bounds.width, height: 20), size: 14,
+                 color: .systemYellow)
+        if game.isAsleep {
+            ctx.setFillColor(UIColor(white: 0, alpha: 0.85).cgColor)
+            ctx.fill(bounds)
+            drawText("Night falls…", in: CGRect(x: 0, y: bounds.midY - 20, width: bounds.width, height: 40), size: 24,
+                     color: .white)
         }
     }
 

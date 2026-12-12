@@ -10,12 +10,18 @@ and the Hunter and the Host want you to stay.
 - [TestFlight from GitHub](docs/GITHUB_TESTFLIGHT.md) (main route) and [with Codemagic](docs/CODEMAGIC.md)
 - [Credits](CREDITS.md) for the music and sounds
 
-## Status: first playable
+## Status: playable start to finish (0.2)
 
-The ground floor (kitchen, dining room, library, hallway, pantry, study and foyer). The Hunter wanders, hears your
-footsteps and comes to check, chases you when he sees you, and searches when he loses you. The Host talks from
-upstairs. Search drawers for the front door key (it's somewhere different every game), hide in wardrobes and
-cupboards, and unlock the front door to escape. Your friend's first tape is in the study.
+Two floors. Downstairs: kitchen, dining room, library, hallway, pantry, study and foyer. Upstairs, by the staircase
+at the end of the hallway: guest bedroom, nursery, master bedroom, landing and bathroom.
+
+The Hunter wanders the house, hears your footsteps and comes to check, chases you when he sees you, and opens
+hiding spots when he's searching. The Host walks the upstairs: when she sees or hears you, she calls him, and if
+she reaches you she takes you back to bed. She won't go into the nursery.
+
+Find the front door key (somewhere downstairs, different every game) and get out alone, or find the attic key
+upstairs, free your friend from the attic and get out together. You have five days (three on Hard): getting
+caught costs a day, and they hide the keys again. Three tapes from your friend tell the story.
 
 3D audio with headphones, spoken room descriptions, heartbeat haptics, touch, keyboard and controller controls.
 See **How to Play** in the app.

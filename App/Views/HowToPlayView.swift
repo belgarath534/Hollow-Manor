@@ -10,6 +10,19 @@ struct HowToPlayView: View {
             TitledSection(title: "Your goal") {
                 Text("Find the front door key. It's hidden in a drawer or cupboard somewhere downstairs, in a different place every time. "
                     + "Then get back to the front door in the foyer and unlock it. Unlocking takes a few seconds, so make sure he isn't close.")
+                Text("Leaving alone is one ending. The real one is to bring your friend. They're locked in the attic. "
+                    + "The attic key is in a drawer or cupboard upstairs, and the attic door is on the landing. "
+                    + "Opening it is loud, so be ready to run for the stairs.")
+            }
+            TitledSection(title: "Upstairs") {
+                Text("The staircase is at the east end of the hallway. Double tap at the bottom or the top to climb. "
+                    + "Upstairs are the guest bedroom, the nursery, the master bedroom, the bathroom and the landing.")
+                Text("Three cassette tapes from your friend are hidden around the house: in the study, the nursery and the master bedroom. They help.")
+            }
+            TitledSection(title: "Days") {
+                Text("You have five days (three on Hard). If they catch you, everything goes dark and you wake up in the guest bedroom the next day. "
+                    + "They take back any keys you found and hide them again, and lock your friend back in the attic. "
+                    + "If they catch you on the last day, the game is over.")
             }
             TitledSection(title: "The Hunter") {
                 Text("He walks the house in heavy boots. Listen for his footsteps and his voice: they come from where he really is. "
@@ -18,7 +31,11 @@ struct HowToPlayView: View {
                     + "If he shouts \"There you are!\", he can see you. Run, or break his line of sight and hide.")
             }
             TitledSection(title: "The Host") {
-                Text("She's somewhere upstairs. You'll hear her talking to him, and to you. When she says \"Did you hear that, darling?\", he's on his way.")
+                Text("She stays upstairs, walking slowly from room to room and talking to herself, so you can hear where she is. "
+                    + "When she says \"Did you hear that, darling?\", he's on his way.")
+                Text("If she sees you, she calls him, and he comes running. If she reaches you, she takes you back to bed. "
+                    + "She never opens hiding spots, but if she watches you hide, she tells him where.")
+                Text("She won't go into the nursery, where the music box plays. Nobody knows why. It's the one place upstairs she can't follow you.")
                 Text("Sometimes she whispers right in your ear. Don't always believe her.")
             }
             TitledSection(title: "Noise") {
@@ -38,9 +55,9 @@ struct HowToPlayView: View {
                 control("Stop", "Tap once")
                 control("Turn", "Swipe left or right")
                 control("Turn around", "Swipe down while standing still")
-                control("Search, hide, come out, unlock", "Double tap")
+                control("Search, hide, come out, unlock, climb the stairs", "Double tap")
                 control("Describe the room", "Two-finger tap")
-                control("Listen for the Hunter", "Three-finger tap")
+                control("Listen for the Hunter and the Host", "Three-finger tap")
                 control("Pause", "Two-finger swipe down")
                 Text("Walking stops by itself at doorways, at things you can use, and at walls, and tells you what's there. "
                     + "Running only stops at walls, so you can get away.")

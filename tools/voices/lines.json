@@ -188,6 +188,96 @@
       "text": "Don't make a sound.",
       "effect": "whisper",
       "speed": 0.8
+    },
+    {
+      "id": "host_spotted_1",
+      "speaker": "host",
+      "text": "Darling! Our guest is upstairs!"
+    },
+    {
+      "id": "host_spotted_2",
+      "speaker": "host",
+      "text": "There you are, sweetheart. Darling, come quickly!"
+    },
+    {
+      "id": "host_patrol_1",
+      "speaker": "host",
+      "text": "Sweetheart? Are you up here? I made up the bed for you."
+    },
+    {
+      "id": "host_patrol_2",
+      "speaker": "host",
+      "text": "Such a big house. So many empty chairs."
+    },
+    {
+      "id": "host_heard_up",
+      "speaker": "host",
+      "text": "Did you hear that, darling? Something's up here with me."
+    },
+    {
+      "id": "host_nursery",
+      "speaker": "host",
+      "text": "Not in there. Please, sweetheart, come out of that room."
+    },
+    {
+      "id": "host_grab",
+      "speaker": "host",
+      "text": "Got you, sweetheart. Let's get you back to bed."
+    },
+    {
+      "id": "host_morning",
+      "speaker": "host",
+      "text": "Good morning, sweetheart. Did you sleep well? Let's try again, shall we?"
+    },
+    {
+      "id": "host_attic",
+      "speaker": "host",
+      "text": "Darling! The attic! Somebody's opened the attic!"
+    },
+    {
+      "id": "host_rescued",
+      "speaker": "host",
+      "text": "No. No, no, no. Darling, they've taken our guest."
+    },
+    {
+      "id": "hunter_coming",
+      "speaker": "hunter",
+      "text": "Coming, darling."
+    },
+    {
+      "id": "friend_tape_2",
+      "speaker": "friend",
+      "text": "Tape two. They moved me upstairs, into the attic. I can hear the rain on the roof. She keeps the attic key up here somewhere, in a drawer or a box. And she never goes in the nursery. She can't bear it. If she sees you, hide in there."
+    },
+    {
+      "id": "friend_tape_3",
+      "speaker": "friend",
+      "text": "Tape three. I know what they are now. They had a family once. Now they fill the empty chairs with guests. Every letter is written by the last guest, to bring the next one. I'm so sorry. I wrote yours."
+    },
+    {
+      "id": "friend_door",
+      "speaker": "friend",
+      "text": "Hello? Is someone there? It's you. You actually came. The attic key, she keeps it up here somewhere. Find it. Please hurry.",
+      "effect": "none"
+    },
+    {
+      "id": "friend_freed",
+      "speaker": "friend",
+      "text": "You found me. Stay close to me. The front door is the only way out. Go, quietly.",
+      "effect": "none"
+    },
+    {
+      "id": "friend_quiet",
+      "speaker": "friend",
+      "text": "Shh. He's close.",
+      "effect": "none",
+      "speed": 0.9
+    },
+    {
+      "id": "friend_rescued",
+      "speaker": "friend",
+      "text": "We're out. We're really out. Don't look back. Just keep walking.",
+      "effect": "none"
     }
   ]
 }
